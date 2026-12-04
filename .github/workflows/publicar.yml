@@ -2,7 +2,9 @@
 # Requisitos (una sola vez):
 #  - PyPI: configurar "Trusted Publisher" en pypi.org para ferchuve/kuatia,
 #    workflow publicar.yml, entorno "pypi".
-#  - npm: crear el secreto NPM_TOKEN en Settings > Secrets > Actions.
+#  - npm: la primera vez, crear el secreto NPM_TOKEN en Settings > Secrets > Actions.
+#    Después de la primera publicación se puede configurar "Trusted publishing" en
+#    npmjs.com (paquete kuatia > Settings) y borrar el token: el workflow usa OIDC.
 name: publicar
 
 on:
@@ -36,6 +38,7 @@ jobs:
         with:
           node-version: 22
           registry-url: https://registry.npmjs.org
+      - run: npm install -g npm@latest
       - run: npm test
       - run: npm publish --provenance --access public
         env:
