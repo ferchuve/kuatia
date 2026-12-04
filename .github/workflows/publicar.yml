@@ -10,9 +10,17 @@ name: publicar
 on:
   release:
     types: [published]
+  workflow_dispatch:
+    inputs:
+      destino:
+        description: "Dónde publicar"
+        type: choice
+        options: [npm, pypi, ambos]
+        default: npm
 
 jobs:
   pypi:
+    if: github.event_name == 'release' || inputs.destino != 'npm'
     runs-on: ubuntu-latest
     environment: pypi
     permissions:
@@ -26,7 +34,10 @@ jobs:
       - uses: pypa/gh-action-pypi-publish@release/v1
 
   npm:
+    if: github.event_name == 'release' || inputs.destino != 'pypi'
     runs-on: ubuntu-latest
+    env:
+      NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
     permissions:
       id-token: write
     defaults:
@@ -40,6 +51,10 @@ jobs:
           registry-url: https://registry.npmjs.org
       - run: npm install -g npm@latest
       - run: npm test
-      - run: npm publish --provenance --access public
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+      - name: Publicar (se saltea si todavía no hay NPM_TOKEN ni trusted publishing)
+        run: |
+          if [ -z "$NODE_AUTH_TOKEN" ] && ! npm view kuatia version >/dev/null 2>&1; then
+            echo "::warning::Falta el secreto NPM_TOKEN para la primera publicación en npm. Cargalo y corré este workflow con destino=npm."
+            exit 0
+          fi
+          npm publish --provenance --access public
