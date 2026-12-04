@@ -2,9 +2,8 @@
 # Requisitos (una sola vez):
 #  - PyPI: configurar "Trusted Publisher" en pypi.org para ferchuve/kuatia,
 #    workflow publicar.yml, entorno "pypi".
-#  - npm: la primera vez, crear el secreto NPM_TOKEN en Settings > Secrets > Actions.
-#    Después de la primera publicación se puede configurar "Trusted publishing" en
-#    npmjs.com (paquete kuatia > Settings) y borrar el token: el workflow usa OIDC.
+#  - npm: "Trusted publishing" configurado en npmjs.com (paquete kuatia > Settings).
+#  Ninguno de los dos usa tokens.
 name: publicar
 
 on:
@@ -36,8 +35,6 @@ jobs:
   npm:
     if: github.event_name == 'release' || inputs.destino != 'pypi'
     runs-on: ubuntu-latest
-    env:
-      NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
     permissions:
       id-token: write
     defaults:
@@ -51,10 +48,4 @@ jobs:
           registry-url: https://registry.npmjs.org
       - run: npm install -g npm@latest
       - run: npm test
-      - name: Publicar (se saltea si todavía no hay NPM_TOKEN ni trusted publishing)
-        run: |
-          if [ -z "$NODE_AUTH_TOKEN" ] && ! npm view kuatia version >/dev/null 2>&1; then
-            echo "::warning::Falta el secreto NPM_TOKEN para la primera publicación en npm. Cargalo y corré este workflow con destino=npm."
-            exit 0
-          fi
-          npm publish --provenance --access public
+      - run: npm publish --provenance --access public
