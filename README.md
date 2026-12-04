@@ -22,7 +22,7 @@
 pip install kuatia
 ```
 
-Requiere Python 3.9 o superior.
+Requiere Python 3.10 o superior.
 
 ## Uso
 
