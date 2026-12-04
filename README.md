@@ -131,6 +131,10 @@ documento.es_timbrado_valido("12345678")              # True
 
 `kuatia` no arma ni firma el XML, ni lo envía a los servicios web. Para eso hay proyectos completos, como [`sifen`](https://pypi.org/project/sifen/) (Python) y [facturacionelectronicapy](https://github.com/TIPS-SA) (Node.js). `kuatia` funciona junto a ellos: calcula el CDC antes de armar el XML, arma el QR después de firmarlo y escribe el monto en letras del KuDE.
 
+## Otros proyectos
+
+- [Tape](https://github.com/ferchuve/tape): control de flota y rutas de recolección optimizadas para logística en Paraguay (npm: `tape-rutas`). [Usalo en el navegador →](https://ferchuve.github.io/tape/)
+
 ## Contribuir
 
 ¡Toda ayuda suma! Mirá [CONTRIBUTING.md](CONTRIBUTING.md). Algunas ideas abiertas:
