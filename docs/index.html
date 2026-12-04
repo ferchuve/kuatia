@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>kuatia — Probador</title>
+<meta name="description" content="Validá CDC y RUC, escribí montos en letras y separá el IVA de facturas electrónicas de Paraguay (SIFEN).">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: herramienta de trabajo, clara y directa.
+   IDEA: un KuDE impreso — la hoja del comprobante electrónico.
+   PICTURE: el resultado se imprime como un ticket con sus campos.
+   COLOUR and TYPE: piedra, tinta negra, rojo ladrillo; Schibsted Grotesk.
+   LAYOUT: pestañas arriba, entrada y ticket de resultado debajo. */
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--paper:light-dark(#fff,#221f1c);--ink:light-dark(#141210,#eeeae4);--mute:light-dark(#6b655d,#a49d93);--line:light-dark(#d6d1c9,#3a3530);--red:#c8371e;--ok:light-dark(#1d6b3a,#5fd08a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+h1,h2{line-height:1.05;text-wrap:balance;margin:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{padding:28px max(5vw,16px) 8px;max-width:820px;margin:auto}
+.top h1{font-size:clamp(32px,6vw,46px);font-weight:700}
+.top p{color:var(--mute);margin:8px 0 0}.top a{color:var(--red);font-weight:500}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding:18px max(5vw,16px) 0;max-width:820px;margin:auto}
+.tabs button{flex:none;font:inherit;font-weight:500;padding:10px 16px;min-height:44px;border:1px solid var(--line);border-radius:999px;background:transparent;color:var(--ink);cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tabs button:focus-visible,input:focus-visible,select:focus-visible,.btn:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+</style>
+<header class="top">
+  <h1>Probá kuatia con tus documentos</h1>
+  <p>Validá un CDC o un RUC, escribí montos en letras y separá el IVA. Todo se calcula en tu navegador: no se envía nada a ningún lado.</p>
+  <p>Para programadores: <a href="https://github.com/ferchuve/kuatia">kuatia en GitHub</a> (Python y JavaScript, código abierto, licencia MIT). Proyecto comunitario, no oficial.</p>
+</header>
+<nav class="tabs" role="tablist">
+  <button role="tab" data-t="cdc" aria-selected="true">CDC</button>
+  <button role="tab" data-t="ruc" aria-selected="false">RUC</button>
+  <button role="tab" data-t="letras" aria-selected="false">Monto en letras</button>
+  <button role="tab" data-t="iva" aria-selected="false">IVA</button>
+  <button role="tab" data-t="gen" aria-selected="false">Generar CDC</button>
+</nav>
+
+<style>
+main{max-width:820px;margin:auto;padding:18px max(5vw,16px) 48px}
+.panel{display:none}.panel.on{display:block}
+label{display:block;font-weight:500;margin:14px 0 6px}
+input,select{width:100%;font:inherit;font-size:17px;padding:12px 14px;min-height:48px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink)}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0 12px}
+.hint{color:var(--mute);font-size:14px;margin:6px 0 0}
+.btn{font:inherit;font-weight:700;margin-top:16px;padding:12px 20px;min-height:48px;border:0;border-radius:10px;background:var(--red);color:#fff;cursor:pointer}
+.ticket{margin-top:22px;background:var(--paper);border-radius:4px;padding:22px clamp(16px,4vw,28px) 26px;box-shadow:0 1px 0 var(--line),0 14px 30px -18px rgba(0,0,0,.35);position:relative}
+.ticket::after{content:"";position:absolute;left:0;right:0;bottom:-8px;height:8px;background:radial-gradient(circle at 8px 0,transparent 7px,var(--paper) 7.5px) 0 0/16px 8px repeat-x}
+.ticket:empty{display:none}
+.verdict{font-size:clamp(22px,4vw,30px);font-weight:700;margin:0 0 4px}
+.verdict.ok{color:var(--ok)}.verdict.bad{color:var(--red)}
+.big{font-size:clamp(20px,3.6vw,26px);font-weight:700;line-height:1.3;overflow-wrap:anywhere}
+dl{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr);gap:0;margin:14px 0 0}
+dt,dd{padding:9px 0;border-top:1px dashed var(--line);margin:0}
+dt{color:var(--mute)}dd{font-weight:500;overflow-wrap:anywhere}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+@media(max-width:520px){dl{grid-template-columns:1fr}dd{border-top:0;padding-top:0}}
+.copy{font:inherit;font-size:14px;margin-top:14px;padding:8px 14px;min-height:40px;border:1px solid var(--line);border-radius:8px;background:transparent;color:var(--ink);cursor:pointer}
+</style>
+<main>
+  <section class="panel on" id="p-cdc">
+    <label for="cdcIn">CDC (los 44 números debajo del QR del KuDE)</label>
+    <input id="cdcIn" inputmode="numeric" autocomplete="off" value="0180 0005 1980 0100 3384 3590 2202 5050 1132 6093 9420">
+    <p class="hint">Podés pegarlo con espacios, como viene impreso. El ejemplo es de una factura real publicada.</p>
+    <div class="ticket" id="cdcOut"></div>
+  </section>
+
+  <section class="panel" id="p-ruc">
+    <label for="rucIn">RUC (con o sin dígito verificador)</label>
+    <input id="rucIn" autocomplete="off" value="80026157-7">
+    <p class="hint">Sin guion te calculo el dígito; con guion te digo si es correcto.</p>
+    <div class="ticket" id="rucOut"></div>
+  </section>
+
+  <section class="panel" id="p-letras">
+    <label for="letIn">Monto en guaraníes</label>
+    <input id="letIn" inputmode="numeric" autocomplete="off" value="1250000">
+    <div class="ticket" id="letOut"></div>
+  </section>
+
+  <section class="panel" id="p-iva">
+    <div class="row">
+      <div><label for="ivaIn">Precio con IVA incluido</label><input id="ivaIn" inputmode="numeric" value="110000"></div>
+      <div><label for="ivaTasa">Tasa</label><select id="ivaTasa"><option value="10">IVA 10 %</option><option value="5">IVA 5 %</option><option value="0">Exento</option></select></div>
+    </div>
+    <div class="ticket" id="ivaOut"></div>
+  </section>
+
+  <section class="panel" id="p-gen">
+    <div class="row">
+      <div><label for="gTipo">Tipo de documento</label><select id="gTipo"></select></div>
+      <div><label for="gRuc">RUC del emisor (con DV)</label><input id="gRuc" value="44444401-7"></div>
+    </div>
+    <div class="row">
+      <div><label for="gEst">Establecimiento</label><input id="gEst" inputmode="numeric" value="1"></div>
+      <div><label for="gPun">Punto de expedición</label><input id="gPun" inputmode="numeric" value="1"></div>
+      <div><label for="gNum">Número</label><input id="gNum" inputmode="numeric" value="14528"></div>
+    </div>
+    <div class="row">
+      <div><label for="gCon">Contribuyente</label><select id="gCon"><option value="2">Persona jurídica</option><option value="1">Persona física</option></select></div>
+      <div><label for="gFec">Fecha de emisión</label><input id="gFec" type="date" value="2017-01-25"></div>
+      <div><label for="gSeg">Código de seguridad</label><input id="gSeg" inputmode="numeric" value="587326098"></div>
+    </div>
+    <button class="btn" id="gAzar" type="button">Código de seguridad al azar</button>
+    <p class="hint">Con los valores de ejemplo sale el CDC oficial del Manual Técnico del SIFEN.</p>
+    <div class="ticket" id="genOut"></div>
+  </section>
+</main>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const gs=n=>"Gs. "+Math.round(n).toLocaleString("es-PY").replace(/,/g,".");
+const TIPOS={1:"Factura electrónica",2:"Factura electrónica de exportación",3:"Factura electrónica de importación",4:"Autofactura electrónica",5:"Nota de crédito electrónica",6:"Nota de débito electrónica",7:"Nota de remisión electrónica",8:"Comprobante de retención electrónico"};
+
+function dv(v){
+  let s="";for(const c of String(v).toUpperCase()) s+=/[0-9]/.test(c)?c:String(c.charCodeAt(0));
+  let t=0,k=2;for(let i=s.length-1;i>=0;i--){if(k>11)k=2;t+=Number(s[i])*k;k++}
+  const r=t%11;return r>1?11-r:0;
+}
+const fila=(a,b)=>`<dt>${esc(a)}</dt><dd>${b}</dd>`;
+const verd=(ok,txt)=>`<p class="verdict ${ok?"ok":"bad"}">${esc(txt)}</p>`;
+
+function cdcView(){
+  const c=$("cdcIn").value.replace(/[\s.\-]/g,"");const o=$("cdcOut");
+  if(!c){o.innerHTML="";return}
+  if(!/^\d{44}$/.test(c)){o.innerHTML=verd(false,`Faltan o sobran números (${c.length} de 44)`);return}
+  const d=dv(c.slice(0,43));
+  if(d!==Number(c[43])){o.innerHTML=verd(false,"CDC incorrecto")+`<p>El dígito verificador final es ${esc(c[43])}, pero debería ser ${d}. Revisá si copiaste mal algún número.</p>`;return}
+  const f=c.slice(25,33),fecha=`${f.slice(6)}/${f.slice(4,6)}/${f.slice(0,4)}`;
+  const rucB=c.slice(2,10).replace(/^0+/,"")||"0";
+  o.innerHTML=verd(true,"CDC válido")+`<dl>`+
+    fila("Tipo",esc(TIPOS[+c.slice(0,2)]||"Desconocido"))+
+    fila("RUC del emisor",`<span class="num">${esc(rucB)}-${esc(c[10])}</span>`)+
+    fila("Número",`<span class="num">${esc(c.slice(11,14))}-${esc(c.slice(14,17))}-${esc(c.slice(17,24))}</span>`)+
+    fila("Fecha de emisión",`<span class="num">${esc(fecha)}</span>`)+
+    fila("Contribuyente",c[24]==="1"?"Persona física":"Persona jurídica")+
+    fila("Emisión",c[33]==="1"?"Normal":"Contingencia")+
+    fila("Código de seguridad",`<span class="num">${esc(c.slice(34,43))}</span>`)+`</dl>`+
+    `<p class="hint">Esto comprueba que el número está bien armado; no consulta si la DNIT aprobó el documento.</p>`;
+}
+
+function rucView(){
+  const v=$("rucIn").value.replace(/[\s.]/g,"").toUpperCase();const o=$("rucOut");
+  if(!v){o.innerHTML="";return}
+  if(v.includes("-")){
+    const i=v.lastIndexOf("-"),b=v.slice(0,i),d=v.slice(i+1);
+    if(!/^[0-9A-Z]{1,8}$/.test(b)||!/^\d$/.test(d)){o.innerHTML=verd(false,"Formato inválido");return}
+    const ok=dv(b)===Number(d);
+    o.innerHTML=verd(ok,ok?"RUC correcto":"RUC incorrecto")+(ok?"":`<p>Para ${esc(b)} el dígito verificador es <b>${dv(b)}</b>, no ${esc(d)}.</p>`);
+  }else{
+    if(!/^[0-9A-Z]{1,8}$/.test(v)){o.innerHTML=verd(false,"Formato inválido");return}
+    o.innerHTML=`<p class="hint">RUC completo</p><p class="big num">${esc(v)}-${dv(v)}</p>`;
+  }
+}
+
+const U=["cero","uno","dos","tres","cuatro","cinco","seis","siete","ocho","nueve","diez","once","doce","trece","catorce","quince","dieciséis","diecisiete","dieciocho","diecinueve","veinte","veintiuno","veintidós","veintitrés","veinticuatro","veinticinco","veintiséis","veintisiete","veintiocho","veintinueve"];
+const D={3:"treinta",4:"cuarenta",5:"cincuenta",6:"sesenta",7:"setenta",8:"ochenta",9:"noventa"};
+const C={1:"ciento",2:"doscientos",3:"trescientos",4:"cuatrocientos",5:"quinientos",6:"seiscientos",7:"setecientos",8:"ochocientos",9:"novecientos"};
+function mil(n,ap){
+  if(n===100)return"cien";const p=[],c=Math.floor(n/100),r=n%100;
+  if(c)p.push(C[c]);
+  if(r){let t=r<30?U[r]:D[Math.floor(r/10)]+(r%10?" y "+U[r%10]:"");
+    if(ap){if(t.endsWith("veintiuno"))t=t.slice(0,-9)+"veintiún";else if(t.endsWith("uno"))t=t.slice(0,-1)}
+    p.push(t)}
+  return p.join(" ");
+}
+function millon(n,ap){const m=Math.floor(n/1000),r=n%1000,p=[];if(m===1)p.push("mil");else if(m>1)p.push(mil(m,true)+" mil");if(r)p.push(mil(r,ap));return p.join(" ")}
+function letras(n,ap){
+  if(n===0)return"cero";const p=[];let r=n;
+  for(const[v,s,pl]of[[1e12,"billón","billones"],[1e6,"millón","millones"]]){const q=Math.floor(r/v);r%=v;if(q===1)p.push("un "+s);else if(q>1)p.push(millon(q,true)+" "+pl)}
+  if(r)p.push(millon(r,ap));return p.join(" ");
+}
+function montoLetras(n){let t=letras(n,true);if(n&&n%1e6===0)t+=" de";return(t+" "+(n===1?"guaraní":"guaraníes")).toUpperCase()}
+
+function letView(){
+  const n=Number($("letIn").value.replace(/[^\d]/g,""));const o=$("letOut");
+  if(!$("letIn").value.trim()){o.innerHTML="";return}
+  if(!Number.isSafeInteger(n)||n>=1e15){o.innerHTML=verd(false,"Número demasiado grande");return}
+  const t=montoLetras(n);
+  o.innerHTML=`<p class="hint">${esc(gs(n))}</p><p class="big" id="letTxt">${esc(t)}</p><button class="copy" type="button" data-copy="letTxt">Copiar</button>`;
+}
+
+function ivaView(){
+  const tot=Math.round(Number($("ivaIn").value.replace(/[^\d]/g,"")));const tasa=+$("ivaTasa").value;const o=$("ivaOut");
+  if(!tot){o.innerHTML="";return}
+  const iva=tasa?Math.round(tot/(tasa===10?11:21)):0;
+  o.innerHTML=`<dl>`+fila("Total",`<span class="num">${gs(tot)}</span>`)+fila("Gravado (sin IVA)",`<span class="num">${gs(tot-iva)}</span>`)+fila(tasa?`IVA ${tasa} %`:"IVA",`<span class="num">${gs(iva)}</span>`)+`</dl>`+
+    `<p class="hint">${tasa?`El IVA ${tasa} % incluido se obtiene dividiendo el total entre ${tasa===10?11:21}.`:"Operación exenta: no lleva IVA."}</p>`;
+}
+
+$("gTipo").innerHTML=Object.entries(TIPOS).map(([k,v])=>`<option value="${k}">${esc(v)}</option>`).join("");
+function genView(){
+  const o=$("genOut");const err=m=>o.innerHTML=verd(false,m);
+  const ruc=$("gRuc").value.replace(/[\s.]/g,"").toUpperCase();
+  if(!/^[0-9A-Z]{1,8}-\d$/.test(ruc))return err("El RUC debe llevar su dígito verificador (ej. 44444401-7)");
+  const [b,d]=ruc.split("-");
+  if(dv(b)!==+d)return err(`El DV del RUC no coincide: debería ser ${dv(b)}`);
+  const campos=[["gEst",3,"Establecimiento"],["gPun",3,"Punto de expedición"],["gNum",7,"Número"],["gSeg",9,"Código de seguridad"]];
+  const vals={};
+  for(const[id,l,n]of campos){const v=$(id).value.trim();if(!/^\d+$/.test(v)||v.length>l)return err(`${n}: hasta ${l} números`);vals[id]=v.padStart(l,"0")}
+  const f=$("gFec").value;if(!f)return err("Elegí la fecha de emisión");
+  const cuerpo=String($("gTipo").value).padStart(2,"0")+b.padStart(8,"0")+d+vals.gEst+vals.gPun+vals.gNum+$("gCon").value+f.replace(/-/g,"")+"1"+vals.gSeg;
+  const cdc=cuerpo+dv(cuerpo);
+  o.innerHTML=`<p class="hint">CDC generado</p><p class="big num" id="genTxt" style="white-space:normal">${esc(cdc.match(/.{1,4}/g).join(" "))}</p><button class="copy" type="button" data-copy="genRaw">Copiar sin espacios</button><span id="genRaw" hidden>${esc(cdc)}</span>`;
+}
+$("gAzar").addEventListener("click",()=>{const a=new Uint32Array(1);crypto.getRandomValues(a);$("gSeg").value=String(a[0]%999999999+1).padStart(9,"0");genView()});
+
+const vistas={cdc:cdcView,ruc:rucView,letras:letView,iva:ivaView,gen:genView};
+document.querySelectorAll(".tabs button").forEach(b=>b.addEventListener("click",()=>{
+  document.querySelectorAll(".tabs button").forEach(x=>x.setAttribute("aria-selected",x===b));
+  document.querySelectorAll(".panel").forEach(p=>p.classList.toggle("on",p.id==="p-"+b.dataset.t));
+  vistas[b.dataset.t]();
+}));
+[["cdcIn",cdcView],["rucIn",rucView],["letIn",letView],["ivaIn",ivaView],["ivaTasa",ivaView],["gTipo",genView],["gRuc",genView],["gEst",genView],["gPun",genView],["gNum",genView],["gCon",genView],["gFec",genView],["gSeg",genView]].forEach(([id,fn])=>{$(id).addEventListener("input",fn);$(id).addEventListener("change",fn)});
+document.addEventListener("click",async e=>{const b=e.target.closest(".copy");if(!b)return;try{await navigator.clipboard.writeText($(b.dataset.copy).textContent);b.textContent="Copiado"}catch{b.textContent="No se pudo copiar"}setTimeout(()=>b.textContent=b.dataset.copy==="genRaw"?"Copiar sin espacios":"Copiar",1500)});
+Object.values(vistas).forEach(f=>f());
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+[
+{"codigo": 1, "descripcion": "Cédula paraguaya"},
+{"codigo": 2, "descripcion": "Pasaporte"},
+{"codigo": 3, "descripcion": "Cédula extranjera"},
+{"codigo": 4, "descripcion": "Carnet de residencia"},
+{"codigo": 9, "descripcion": "Otro"}
+]

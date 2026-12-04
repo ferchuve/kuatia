@@ -1,0 +1,35 @@
+{
+  "name": "kuatia",
+  "version": "0.2.0",
+  "description": "Utilidades para la facturación electrónica de Paraguay (SIFEN): RUC, CDC, QR del KuDE, montos en letras, IVA y tablas de códigos.",
+  "type": "module",
+  "main": "./src/index.js",
+  "types": "./src/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.d.ts",
+      "default": "./src/index.js"
+    },
+    "./tablas": {
+      "types": "./src/tablas.d.ts",
+      "default": "./src/tablas.js"
+    }
+  },
+  "files": ["src", "README.md", "LICENSE"],
+  "sideEffects": false,
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "tablas": "node scripts/generar-tablas.mjs"
+  },
+  "keywords": ["paraguay", "sifen", "ekuatia", "factura electronica", "ruc", "cdc", "kude", "set", "dnit"],
+  "author": "Fernando Verón",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ferchuve/kuatia.git",
+    "directory": "js"
+  },
+  "bugs": "https://github.com/ferchuve/kuatia/issues",
+  "homepage": "https://github.com/ferchuve/kuatia/tree/main/js#readme"
+}

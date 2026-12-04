@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "kuatia"
-version = "0.1.0"
+version = "0.2.0"
 description = "Utilidades para la facturación electrónica de Paraguay (SIFEN): RUC, CDC, QR del KuDE, montos en letras e IVA."
 readme = "README.md"
 license = "MIT"
@@ -34,3 +34,6 @@ packages = ["src/kuatia"]
 testpaths = ["tests", "src"]
 addopts = "--doctest-modules"
 pythonpath = ["src"]
+
+[tool.hatch.build.targets.sdist]
+exclude = ["js", "docs", ".github"]

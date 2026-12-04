@@ -11,10 +11,10 @@ Biblioteca liviana, sin dependencias, para:
 Proyecto comunitario, no oficial ni afiliado a la DNIT.
 """
 
-from . import cdc, documento, montos, qr, ruc
+from . import cdc, documento, montos, qr, ruc, tablas
 from .montos import formatear_guaranies, liquidar_iva, monto_en_letras, numero_a_letras
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 
 __all__ = [
     "cdc",
@@ -22,6 +22,7 @@ __all__ = [
     "montos",
     "qr",
     "ruc",
+    "tablas",
     "formatear_guaranies",
     "liquidar_iva",
     "monto_en_letras",

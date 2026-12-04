@@ -1,5 +1,12 @@
 # Cambios
 
+## 0.2.0 — 2026-12-04
+
+- `tablas`: códigos del SIFEN (18 departamentos, 272 distritos, 6766 ciudades, unidades de medida, monedas, países y más), con búsqueda de ciudades sin tildes.
+- Versión JavaScript en `js/` (npm), con tipos TypeScript.
+- Probador web en GitHub Pages.
+- Workflow para publicar en PyPI y npm al crear un Release.
+
 ## 0.1.0 — 2026-12-04
 
 Primera versión:

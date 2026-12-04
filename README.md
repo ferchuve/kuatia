@@ -1,6 +1,10 @@
 # kuatia
 
-**Utilidades en Python para la facturación electrónica de Paraguay (SIFEN / e-Kuatia).**
+**Utilidades para la facturación electrónica de Paraguay (SIFEN / e-Kuatia), en Python y JavaScript.**
+
+[![tests](https://github.com/ferchuve/kuatia/actions/workflows/tests.yml/badge.svg)](https://github.com/ferchuve/kuatia/actions/workflows/tests.yml)
+
+**[Probalo en el navegador →](https://ferchuve.github.io/kuatia/)**
 
 *Kuatia* significa "papel" o "documento" en guaraní.
 
@@ -13,13 +17,15 @@
 | `kuatia.qr` | Armar la URL del código QR del KuDE, con su `cHashQR` |
 | `kuatia.montos` | Montos en letras ("UN MILLÓN DE GUARANÍES"), formato `Gs. 1.250.000` y liquidación de IVA 10 % / 5 % |
 | `kuatia.documento` | Números de comprobante `001-001-0000123` y timbrados |
+| `kuatia.tablas` | Tablas de códigos del SIFEN: departamentos, distritos, ciudades, unidades de medida, monedas, países y más |
 
 > Proyecto comunitario. **No es oficial ni está afiliado a la DNIT/SET.** Verificá siempre tus documentos con el ambiente de pruebas del SIFEN.
 
 ## Instalación
 
 ```bash
-pip install kuatia
+pip install kuatia      # Python
+npm install kuatia      # JavaScript / Node.js (ver js/README.md)
 ```
 
 Requiere Python 3.10 o superior.
@@ -97,6 +103,20 @@ liquidar_iva(110000)         # LiquidacionIVA(total=110000, gravado=100000, iva=
 liquidar_iva(105000, tasa=5) # LiquidacionIVA(total=105000, gravado=100000, iva=5000, tasa=5)
 ```
 
+### Tablas de códigos del SIFEN
+
+```python
+from kuatia import tablas
+
+ciudad = tablas.buscar_ciudades("villa elisa")[0]   # sin importar tildes
+tablas.ubicacion(ciudad["codigo"])
+# {'ciudad': {...VILLA ELISA}, 'distrito': {...VILLA ELISA}, 'departamento': {...CENTRAL}}
+
+tablas.unidad_medida(77)   # {'codigo': 77, 'representacion': 'UNI', 'descripcion': 'Unidad'}
+tablas.moneda("PYG")       # {'codigo': 'PYG', 'descripcion': 'Guarani'}
+tablas.tabla("motivos_nota_credito")
+```
+
 ### Comprobantes y timbrado
 
 ```python
@@ -117,9 +137,14 @@ documento.es_timbrado_valido("12345678")              # True
 
 - Validación de cédula de identidad y RUC de extranjeros
 - Generación del KuDE en PDF
-- Tablas de códigos del SIFEN (departamentos, distritos, unidades de medida, monedas)
 - Validaciones de los tipos de documento según la versión vigente del Manual Técnico
+
+## Estructura del repositorio
+
+- `src/kuatia/`: librería Python
+- `js/`: librería JavaScript (mismo comportamiento y tests equivalentes)
+- `docs/`: probador web publicado en GitHub Pages
 
 ## Licencia
 
-[MIT](LICENSE)
+[MIT](LICENSE). Las tablas de códigos provienen de facturacionelectronicapy-xmlgen (MIT); ver [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
